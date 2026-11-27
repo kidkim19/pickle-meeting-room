@@ -545,6 +545,19 @@
     s += '<rect x="798" y="344" width="14" height="10" rx="3" fill="#6C7A88"/>';
     s += '<ellipse cx="806" cy="400" rx="30" ry="8" fill="#7FA663" opacity=".25"/>';
 
+    /* 플립차트 (안건 보드) */
+    s += '<path d="M1216 492 L1244 304 M1324 492 L1298 304" stroke="#B08A5E" stroke-width="7" stroke-linecap="round" fill="none"/>';
+    s += '<rect x="1210" y="292" width="118" height="152" rx="5" fill="#FFFFFF" stroke="#E4D7C2" stroke-width="3"/>';
+    s += '<rect x="1222" y="304" width="66" height="6" rx="3" fill="#5D7E9C"/>';
+    s += '<rect x="1222" y="320" width="92" height="5" rx="2" fill="#D6E0E8"/>';
+    s += '<rect x="1222" y="332" width="78" height="5" rx="2" fill="#D6E0E8"/>';
+    s += '<rect x="1222" y="352" width="92" height="8" rx="4" fill="#8FC4A8"/>';
+    s += '<rect x="1222" y="368" width="62" height="8" rx="4" fill="#F0C97A"/>';
+    s += '<rect x="1222" y="384" width="80" height="8" rx="4" fill="#E8A0B4"/>';
+    s += '<rect x="1222" y="406" width="52" height="5" rx="2" fill="#D6E0E8"/>';
+    s += '<rect x="1210" y="404" width="118" height="7" rx="3" fill="#D8C7A6"/>';
+    s += '<rect x="1240" y="396" width="10" height="8" rx="2" fill="#5C6B79"/>';
+
     /* 화분 */
     s += stPlant(1508, 512, 0.95);
     return s;
