@@ -1,0 +1,8 @@
+{
+  "rules": {
+    "pickle-meeting-room": {
+      ".read": true,
+      ".write": true
+    }
+  }
+}

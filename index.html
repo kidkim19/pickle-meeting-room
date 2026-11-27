@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>합동 비서실</title>
+<meta name="description" content="피클들이 함께 쓰는 합동 비서실 — 방별 실시간 채팅, 공유 메모, 할 일, 투표">
+<meta name="theme-color" content="#F6F4EF">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%23F1F6F1'/%3E%3Ctext x='50' y='50' font-size='62' text-anchor='middle' dominant-baseline='central'%3E%F0%9F%A5%92%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="conn-banner" class="banner" hidden>
+  <span class="banner-dot" aria-hidden="true"></span>
+  <p class="banner-text" id="banner-text"></p>
+  <button type="button" class="banner-link" id="banner-help">연결 방법</button>
+  <button type="button" class="banner-close" id="banner-close" aria-label="배너 닫기">×</button>
+</div>
+
+<div class="app" id="app">
+
+  <aside class="sidebar" id="sidebar" aria-label="회의실 목록">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">🥒</div>
+      <div class="brand-text">
+        <h1>합동 비서실</h1>
+        <p>피클들의 공동 작업 공간</p>
+      </div>
+      <button type="button" class="icon-btn sidebar-close" id="sidebar-close" aria-label="목록 닫기">×</button>
+    </div>
+
+    <div class="room-section">
+      <div class="section-head">
+        <span>회의실</span>
+        <span class="section-count" id="room-count"></span>
+      </div>
+      <ul class="room-list" id="room-list"></ul>
+      <button type="button" class="add-room" id="add-room">
+        <span class="plus" aria-hidden="true">+</span> 새 회의실
+      </button>
+    </div>
+
+    <div class="sidebar-foot">
+      <button type="button" class="me-card" id="me-btn">
+        <span class="me-avatar" id="me-avatar">🫥</span>
+        <span class="me-text">
+          <span class="me-name" id="me-name">피클 정하기</span>
+          <span class="me-sub">내 프로필 바꾸기</span>
+        </span>
+        <span class="me-chevron" aria-hidden="true">›</span>
+      </button>
+      <div class="conn-status" id="conn-status">
+        <span class="dot" aria-hidden="true"></span>
+        <span id="conn-label">연결 확인 중…</span>
+      </div>
+    </div>
+  </aside>
+
+  <div class="scrim" id="scrim" hidden></div>
+
+  <main class="main">
+    <header class="topbar">
+      <button type="button" class="icon-btn only-mobile" id="menu-btn" aria-label="회의실 목록 열기">☰</button>
+      <div class="room-title">
+        <span class="room-emoji" id="room-emoji">💬</span>
+        <div class="room-title-text">
+          <h2 id="room-name">회의실</h2>
+          <p id="room-meta">불러오는 중…</p>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div class="presence" id="presence" aria-label="함께 있는 피클"></div>
+        <div class="menu-wrap">
+          <button type="button" class="icon-btn" id="room-menu-btn" aria-label="회의실 메뉴" aria-haspopup="true" aria-expanded="false">⋯</button>
+          <div class="dropdown" id="room-menu" hidden>
+            <button type="button" data-action="rename">이름 · 이모지 바꾸기</button>
+            <button type="button" data-action="delete" class="danger">회의실 삭제</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <nav class="tabs" id="tabs" role="tablist" aria-label="회의실 기능">
+      <button type="button" class="tab active" data-tab="chat" role="tab" aria-selected="true">💬 채팅<span class="tab-count" id="count-chat"></span></button>
+      <button type="button" class="tab" data-tab="note" role="tab" aria-selected="false">📝 공유 메모</button>
+      <button type="button" class="tab" data-tab="todos" role="tab" aria-selected="false">✅ 할 일<span class="tab-count" id="count-todos"></span></button>
+      <button type="button" class="tab" data-tab="polls" role="tab" aria-selected="false">🗳️ 투표<span class="tab-count" id="count-polls"></span></button>
+    </nav>
+
+    <section class="view active" id="view-chat" role="tabpanel" aria-label="채팅">
+      <div class="msg-scroll" id="msg-scroll">
+        <div class="msg-inner" id="msg-list"></div>
+      </div>
+      <button type="button" class="jump" id="jump-latest" hidden>새 메시지 ↓</button>
+      <form class="composer" id="composer" autocomplete="off">
+        <div class="composer-box">
+          <span class="composer-avatar" id="composer-avatar" aria-hidden="true">🥒</span>
+          <textarea id="composer-input" rows="1" placeholder="메시지를 입력하세요" aria-label="메시지 입력" maxlength="2000"></textarea>
+          <button type="submit" class="send-btn" id="send-btn" aria-label="보내기" disabled>전송</button>
+        </div>
+        <p class="composer-hint">Enter 전송 · Shift+Enter 줄바꿈</p>
+      </form>
+    </section>
+
+    <section class="view" id="view-note" role="tabpanel" aria-label="공유 메모">
+      <div class="scroll-inner">
+        <div class="panel note-panel">
+          <div class="panel-head">
+            <div>
+              <h3>공유 메모</h3>
+              <p class="panel-sub" id="note-meta">이 방의 피클들이 함께 보고 고칩니다</p>
+            </div>
+            <span class="save-pill" id="note-status" hidden>저장됨</span>
+          </div>
+          <div class="conflict" id="note-conflict" hidden>
+            <span>다른 피클이 방금 이 메모를 고쳤어요.</span>
+            <button type="button" id="note-reload">최신 내용 불러오기</button>
+          </div>
+          <textarea id="note-input" class="note-input" placeholder="회의 안건, 결정된 것, 다음에 할 일…&#10;여기 적은 내용은 이 방의 모든 피클이 함께 봅니다."></textarea>
+          <div class="note-foot">
+            <span id="note-count">0자</span>
+            <span class="hint">입력하면 자동으로 저장됩니다</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-todos" role="tabpanel" aria-label="할 일">
+      <div class="scroll-inner">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>할 일</h3>
+              <p class="panel-sub" id="todo-summary">아직 할 일이 없습니다</p>
+            </div>
+            <span class="progress-num" id="todo-progress-text"></span>
+          </div>
+          <div class="progress" aria-hidden="true"><div class="progress-bar" id="todo-progress-bar"></div></div>
+
+          <form class="todo-form" id="todo-form" autocomplete="off">
+            <input type="text" id="todo-input" placeholder="할 일을 추가하세요" aria-label="할 일 내용" maxlength="200">
+            <select id="todo-assignee" aria-label="담당 피클">
+              <option value="">담당 없음</option>
+            </select>
+            <button type="submit" class="btn primary">추가</button>
+          </form>
+
+          <div class="filter-chips" id="todo-filters">
+            <button type="button" class="chip active" data-filter="all">전체</button>
+            <button type="button" class="chip" data-filter="open">진행 중</button>
+            <button type="button" class="chip" data-filter="done">완료</button>
+          </div>
+
+          <ul class="todo-list" id="todo-list"></ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-polls" role="tabpanel" aria-label="투표">
+      <div class="scroll-inner">
+        <div class="view-head">
+          <div>
+            <h3>투표</h3>
+            <p class="panel-sub">주제와 선택지를 올리고, 실시간 득표율을 함께 봅니다</p>
+          </div>
+          <button type="button" class="btn primary" id="add-poll">+ 새 투표</button>
+        </div>
+        <div class="poll-list" id="poll-list"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="modal-root"></div>
+<div id="toast-root" class="toast-root" aria-live="polite"></div>
+
+<script src="config.js"></script>
+<script src="store.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
