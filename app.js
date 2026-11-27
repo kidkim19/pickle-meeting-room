@@ -460,6 +460,7 @@
     var Stage = window.PickleStage;
     if (!Stage) return;
     var roomId = state.activeRoomId;
+    var room = activeRoom();
     var presenceNode = roomId ? (at('presence/' + roomId) || {}) : {};
 
     /* 데모 모드에서는 오래된 접속 표시를 걸러 봅니다(Firebase 는 onDisconnect 가 정리). */
@@ -482,6 +483,7 @@
 
     Stage.sync({
       roomId: roomId,
+      room: room ? { name: room.name || '', emoji: room.emoji || '' } : null,
       me: state.identity,
       presence: presenceNode
     });
