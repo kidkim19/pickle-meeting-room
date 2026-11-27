@@ -622,9 +622,12 @@
     /* 이젤 */
     s += '<path d="M238 486 L288 356 M344 486 L298 356" stroke="#B08A5E" stroke-width="8" stroke-linecap="round" fill="none"/>';
     s += '<rect x="244" y="330" width="96" height="122" rx="4" fill="#FFFFFF" stroke="#E7DAC5" stroke-width="3" transform="rotate(-3 292 391)"/>';
-    s += '<circle cx="272" cy="368" r="12" fill="#F2B47A" transform="rotate(-3 292 391)"/>';
-    s += '<path d="M258 404 q22 -14 44 0 q-16 18 -44 0 Z" fill="#9BD3B4" transform="rotate(-3 292 391)"/>';
-    s += '<rect x="258" y="424" width="56" height="4" rx="2" fill="#DCD5C9"/>';
+    s += '<rect x="256" y="346" width="30" height="26" rx="2" fill="#F7D96B" transform="rotate(-4 271 359)"/>';
+    s += '<rect x="292" y="352" width="30" height="24" rx="2" fill="#F3A7BC" transform="rotate(3 307 364)"/>';
+    s += '<rect x="260" y="380" width="28" height="24" rx="2" fill="#9BD3B4" transform="rotate(-2 274 392)"/>';
+    s += '<rect x="296" y="384" width="28" height="22" rx="2" fill="#A9C7E8" transform="rotate(4 310 395)"/>';
+    s += '<rect x="262" y="416" width="52" height="4" rx="2" fill="#DCD5C9"/>';
+    s += '<path d="M266 428 q18 -8 34 2" fill="none" stroke="#DCD5C9" stroke-width="3" stroke-linecap="round"/>';
 
     /* 바닥에 흩어진 스케치 */
     s += '<rect x="470" y="486" width="52" height="34" rx="3" fill="#FFFFFF" transform="rotate(9 496 503)" opacity=".95"/>';
@@ -790,16 +793,18 @@
     s += '<circle cx="809" cy="332" r="5" fill="#F7D96B"/>';
 
     /* 의자 */
-    s += '<rect x="520" y="350" width="72" height="60" rx="18" fill="#BCA47A"/>';
-    s += '<rect x="530" y="360" width="52" height="7" rx="3" fill="#D6BD93"/>';
-    s += '<rect x="530" y="376" width="52" height="4" rx="2" fill="#A98F65" opacity=".6"/>';
-    s += '<rect x="530" y="408" width="8" height="20" rx="3" fill="#9C8760"/>';
-    s += '<rect x="574" y="408" width="8" height="20" rx="3" fill="#9C8760"/>';
-    s += '<rect x="996" y="350" width="72" height="60" rx="18" fill="#BCA47A"/>';
-    s += '<rect x="1006" y="360" width="52" height="7" rx="3" fill="#D6BD93"/>';
-    s += '<rect x="1006" y="376" width="52" height="4" rx="2" fill="#A98F65" opacity=".6"/>';
-    s += '<rect x="1006" y="408" width="8" height="20" rx="3" fill="#9C8760"/>';
-    s += '<rect x="1050" y="408" width="8" height="20" rx="3" fill="#9C8760"/>';
+    s += '<rect x="520" y="344" width="72" height="56" rx="18" fill="#BCA47A"/>';
+    s += '<rect x="530" y="354" width="52" height="7" rx="3" fill="#D6BD93"/>';
+    s += '<rect x="530" y="370" width="52" height="4" rx="2" fill="#A98F65" opacity=".6"/>';
+    s += '<ellipse cx="556" cy="402" rx="46" ry="13" fill="#CBAF84"/>';
+    s += '<rect x="534" y="410" width="8" height="16" rx="3" fill="#9C8760"/>';
+    s += '<rect x="570" y="410" width="8" height="16" rx="3" fill="#9C8760"/>';
+    s += '<rect x="996" y="344" width="72" height="56" rx="18" fill="#BCA47A"/>';
+    s += '<rect x="1006" y="354" width="52" height="7" rx="3" fill="#D6BD93"/>';
+    s += '<rect x="1006" y="370" width="52" height="4" rx="2" fill="#A98F65" opacity=".6"/>';
+    s += '<ellipse cx="1032" cy="402" rx="46" ry="13" fill="#CBAF84"/>';
+    s += '<rect x="1010" y="410" width="8" height="16" rx="3" fill="#9C8760"/>';
+    s += '<rect x="1046" y="410" width="8" height="16" rx="3" fill="#9C8760"/>';
 
     /* 여행 가방 */
     s += '<rect x="238" y="452" width="130" height="76" rx="10" fill="#C97B5A"/>';
@@ -808,6 +813,16 @@
     s += '<rect x="286" y="452" width="10" height="76" fill="#A9614A"/>';
     s += '<rect x="310" y="452" width="10" height="76" fill="#A9614A"/>';
     s += '<rect x="316" y="476" width="18" height="12" rx="3" fill="#F0D9B6"/>';
+
+    /* 지구본 */
+    s += '<ellipse cx="1396" cy="500" rx="34" ry="8" fill="#3A2E22" opacity=".08"/>';
+    s += '<rect x="1392" y="458" width="8" height="38" fill="#A9834F"/>';
+    s += '<ellipse cx="1396" cy="496" rx="28" ry="7" fill="#A9834F"/>';
+    s += '<circle cx="1396" cy="424" r="34" fill="#9CC7D8"/>';
+    s += '<path d="M1374 408 q18 -12 32 2 q10 12 -4 16 q-20 6 -28 -6 Z" fill="#A8C9A0"/>';
+    s += '<path d="M1404 436 q16 -6 18 6 q0 12 -14 10 q-10 -6 -4 -16 Z" fill="#A8C9A0"/>';
+    s += '<path d="M1364 436 a34 34 0 0 0 64 0" fill="none" stroke="#7FA5C0" stroke-width="2" opacity=".55"/>';
+    s += '<ellipse cx="1396" cy="424" rx="34" ry="34" fill="none" stroke="#7FA5C0" stroke-width="2" opacity=".35"/>';
 
     /* 화분 */
     s += stPlant(1512, 486, 0.9);
