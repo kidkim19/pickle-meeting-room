@@ -51,7 +51,14 @@
     presenceTimer: null,
     presenceRoomId: null,
     pendingRoomId: null,
-    seeded: false
+    seeded: false,
+    bubbleMark: {},
+    bubbleRoom: null,
+    typingOn: false,
+    typingAt: 0,
+    typingSentAt: 0,
+    typingTimer: null,
+    emoteState: null
   };
 
   /* ------------------------------------------------------------------ helpers */
@@ -253,11 +260,12 @@
   function presenceOf(roomId) {
     var node = at('presence/' + roomId) || {};
     var now = Date.now();
+    var maxAge = state.mode === 'live' ? Infinity : 90000;
     return Object.keys(node).map(function (id) {
       var p = node[id] || {};
       return { id: id, name: p.name || '피클', emoji: p.emoji || '🥒', at: p.at || 0 };
     }).filter(function (p) {
-      return now - p.at < 90000;
+      return now - p.at < maxAge;
     }).sort(function (a, b) {
       return b.at - a.at;
     });
@@ -295,6 +303,7 @@
     renderTabs();
     renderActiveView(false);
     renderMe();
+    stageSync();
   }
 
   function renderRoomList() {
@@ -445,6 +454,123 @@
     }
   }
 
+  /* ------------------------------------------------------------- 무대 연동 */
+
+  function stageSync() {
+    var Stage = window.PickleStage;
+    if (!Stage) return;
+    var roomId = state.activeRoomId;
+    var presenceNode = roomId ? (at('presence/' + roomId) || {}) : {};
+
+    /* 데모 모드에서는 오래된 접속 표시를 걸러 봅니다(Firebase 는 onDisconnect 가 정리). */
+    if (state.mode !== 'live') {
+      var cutoff = Date.now() - 90000;
+      var fresh = {};
+      Object.keys(presenceNode).forEach(function (id) {
+        var p = presenceNode[id] || {};
+        if ((p.at || 0) > cutoff) fresh[id] = p;
+      });
+      presenceNode = fresh;
+    }
+
+    /* 방을 처음 열면 지난 대화에는 말풍선을 띄우지 않고, 그때의 마지막 메시지를 기준점으로 잡습니다. */
+    if (state.bubbleRoom !== roomId) {
+      var history = roomId ? messagesOf(roomId) : [];
+      state.bubbleRoom = roomId;
+      state.bubbleMark[roomId] = history.length ? history[history.length - 1].id : null;
+    }
+
+    Stage.sync({
+      roomId: roomId,
+      me: state.identity,
+      presence: presenceNode
+    });
+    bubbleNewMessages();
+  }
+
+  function bubbleNewMessages() {
+    var Stage = window.PickleStage;
+    var roomId = state.activeRoomId;
+    if (!Stage || !roomId) return;
+    var msgs = messagesOf(roomId);
+    if (!msgs.length) return;
+    var last = msgs[msgs.length - 1];
+
+    var mark = state.bubbleMark[roomId];
+    if (mark === last.id) return;
+
+    var start = 0;
+    if (mark) {
+      for (var i = msgs.length - 1; i >= 0; i -= 1) {
+        if (msgs[i].id === mark) {
+          start = i + 1;
+          break;
+        }
+      }
+    }
+    var fresh = msgs.slice(start);
+    if (fresh.length > 4) fresh = fresh.slice(-4);
+    var myId = state.identity && state.identity.id;
+    fresh.forEach(function (msg) {
+      if (msg.memberId === myId) return;
+      Stage.say(msg.memberId, msg.text);
+    });
+    state.bubbleMark[roomId] = last.id;
+  }
+
+  function publishPose(pose) {
+    if (!state.identity || !state.presenceRoomId) return;
+    Store.updatePresence(state.presenceRoomId, state.identity.id, {
+      x: Math.round(pose.x * 10),
+      y: Math.round(pose.y * 10),
+      facing: pose.facing < 0 ? 'l' : 'r',
+      at: Date.now()
+    });
+  }
+
+  function publishEmote(id) {
+    if (!state.identity) {
+      toast('먼저 내 피클 이름을 정해 주세요');
+      openIdentityDialog();
+      return;
+    }
+    if (!state.presenceRoomId) return;
+    var at = Date.now();
+    state.emoteState = { id: id, at: at };
+    Store.updatePresence(state.presenceRoomId, state.identity.id, { emote: id, emoteAt: at });
+  }
+
+  function markTyping() {
+    if (!state.identity || !state.presenceRoomId) return;
+    var now = Date.now();
+    state.typingAt = now;
+    if (!state.typingOn || now - state.typingSentAt > 2000) {
+      state.typingOn = true;
+      state.typingSentAt = now;
+      Store.updatePresence(state.presenceRoomId, state.identity.id, { typing: true, typingAt: now });
+    }
+    window.clearTimeout(state.typingTimer);
+    state.typingTimer = window.setTimeout(stopTyping, 3000);
+  }
+
+  function stopTyping() {
+    window.clearTimeout(state.typingTimer);
+    if (!state.typingOn) return;
+    state.typingOn = false;
+    if (state.identity && state.presenceRoomId) {
+      Store.updatePresence(state.presenceRoomId, state.identity.id, { typing: false, typingAt: 0 });
+    }
+  }
+
+  function mountStage() {
+    var Stage = window.PickleStage;
+    if (!Stage) return;
+    Stage.mount({
+      onPose: publishPose,
+      onEmote: publishEmote
+    });
+  }
+
   /* --------------------------------------------------------------- 채팅 렌더 */
 
   function renderChat(force) {
@@ -579,6 +705,8 @@
     input.value = '';
     autoGrow(input);
     updateSendState();
+    stopTyping();
+    if (window.PickleStage) window.PickleStage.sayMine(text);
     state.atBottom = true;
     requestAnimationFrame(scrollChatToBottom);
   }
@@ -1259,9 +1387,147 @@
   function loadIdentity() {
     var saved = loadJSON(LS.identity, null);
     if (saved && saved.id && saved.name) {
-      return { id: String(saved.id), name: String(saved.name), emoji: saved.emoji || '🥒' };
+      var conf = window.PickleStage
+        ? window.PickleStage.normalizeChar(saved, saved.id)
+        : { kind: 'pixel', variant: 'cat', color: '' };
+      return {
+        id: String(saved.id),
+        name: String(saved.name),
+        emoji: saved.emoji || '🥒',
+        charType: conf.kind,
+        charVariant: conf.variant,
+        charColor: conf.color || ''
+      };
     }
     return null;
+  }
+
+  /* 입장·프로필 모달의 캐릭터 선택기 (도트 캐릭터 / 피클 자음) */
+  function buildCharPicker(initial) {
+    var Stage = window.PickleStage;
+    var api = Stage ? Stage.variants() : { pixel: [], consonants: [], colors: [] };
+    var current = {
+      kind: initial && initial.charType === 'pickle' ? 'pickle' : 'pixel',
+      variant: initial ? initial.charVariant : '',
+      color: initial && initial.charColor ? initial.charColor : ''
+    };
+
+    if (current.kind === 'pickle') {
+      if (api.consonants.indexOf(current.variant) < 0) current.variant = api.consonants[0] || 'ㄴ';
+      if (!api.colors.some(function (c) { return c.id === current.color; })) {
+        current.color = api.colors[0] ? api.colors[0].id : 'mint';
+      }
+    } else if (!api.pixel.some(function (v) { return v.id === current.variant; })) {
+      current.variant = api.pixel[0] ? api.pixel[0].id : 'cat';
+    }
+
+    var previewFig = h('div', { class: 'preview-figure', 'aria-hidden': 'true' });
+    var previewName = h('b', {}, '');
+    var previewDesc = h('p', {}, '');
+    var previewBox = h('div', { class: 'char-preview' }, previewFig, h('div', {}, previewName, previewDesc));
+
+    var pixelGrid = h('div', { class: 'char-grid', role: 'group', 'aria-label': '도트 캐릭터 선택' });
+    var pickleGrid = h('div', { class: 'char-grid', role: 'group', 'aria-label': '자음 선택' });
+    var colorBox = h('div', { class: 'char-colors', role: 'group', 'aria-label': '자음 색상' });
+    var colorLabel = h('span', { class: 'field-hint' }, '색상');
+    var pixelPanel = h('div', { class: 'char-panel' }, pixelGrid);
+    var picklePanel = h('div', { class: 'char-panel' }, pickleGrid, colorLabel, colorBox);
+
+    var tabPixel = h('button', { type: 'button', class: 'char-tab', onclick: function () { current.kind = 'pixel'; if (!api.pixel.some(function (v) { return v.id === current.variant; })) current.variant = api.pixel[0].id; sync(); } }, '🕹️ 도트 캐릭터');
+    var tabPickle = h('button', { type: 'button', class: 'char-tab', onclick: function () { current.kind = 'pickle'; if (api.consonants.indexOf(current.variant) < 0) current.variant = api.consonants[0]; if (!current.color) current.color = api.colors[0].id; sync(); } }, '🥒 피클 자음');
+    var tabs = h('div', { class: 'char-tabs', role: 'group' }, tabPixel, tabPickle);
+
+    function cellButton(kind, value, label) {
+      var cell = h('button', { type: 'button', class: 'char-cell', 'aria-pressed': 'false', title: label, onclick: function () {
+        current.kind = kind;
+        current.variant = value;
+        sync();
+      } });
+      cell.dataset.value = value;
+      cell.innerHTML = Stage ? Stage.spriteMarkup(kind, value, current.color, 'idle') : '';
+      cell.appendChild(h('span', {}, label));
+      return cell;
+    }
+
+    api.pixel.forEach(function (variant) {
+      pixelGrid.appendChild(cellButton('pixel', variant.id, variant.name));
+    });
+
+    function renderPickles() {
+      pickleGrid.textContent = '';
+      api.consonants.forEach(function (letter) {
+        pickleGrid.appendChild(cellButton('pickle', letter, letter));
+      });
+    }
+
+    function renderColors() {
+      colorBox.textContent = '';
+      api.colors.forEach(function (color) {
+        var dot = h('button', {
+          type: 'button',
+          class: 'color-dot',
+          title: color.name,
+          'aria-label': color.name,
+          'aria-pressed': current.color === color.id ? 'true' : 'false',
+          onclick: function () {
+            current.color = color.id;
+            current.kind = 'pickle';
+            renderPickles();
+            sync();
+          }
+        });
+        dot.style.background = color.body;
+        colorBox.appendChild(dot);
+      });
+    }
+
+    function sync() {
+      var pickle = current.kind === 'pickle';
+      tabPixel.classList.toggle('active', !pickle);
+      tabPickle.classList.toggle('active', pickle);
+      pixelPanel.hidden = pickle;
+      picklePanel.hidden = !pickle;
+      Array.prototype.forEach.call(pixelGrid.children, function (cell) {
+        var on = !pickle && cell.dataset.value === current.variant;
+        cell.classList.toggle('selected', on);
+        cell.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      Array.prototype.forEach.call(pickleGrid.children, function (cell) {
+        var on = pickle && cell.dataset.value === current.variant;
+        cell.classList.toggle('selected', on);
+        cell.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      Array.prototype.forEach.call(colorBox.children, function (dot, index) {
+        var on = pickle && api.colors[index] && api.colors[index].id === current.color;
+        dot.classList.toggle('selected', on);
+        dot.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      previewFig.innerHTML = Stage ? Stage.spriteMarkup(current.kind, current.variant, current.color, 'idle') : '';
+      if (pickle) {
+        var colorInfo = api.colors.filter(function (c) { return c.id === current.color; })[0];
+        previewName.textContent = '피클 ' + current.variant + ' 캐릭터';
+        previewDesc.textContent = '자음 몸체 · ' + (colorInfo ? colorInfo.name : '기본') + ' 색';
+      } else {
+        var info = api.pixel.filter(function (v) { return v.id === current.variant; })[0];
+        previewName.textContent = info ? info.name + ' 도트 캐릭터' : '도트 캐릭터';
+        previewDesc.textContent = '무대를 걸어 다니고 말풍선으로 대화해요';
+      }
+    }
+
+    renderPickles();
+    renderColors();
+    sync();
+
+    return {
+      node: h('div', { class: 'char-picker' }, tabs, previewBox, pixelPanel, picklePanel),
+      get value() {
+        return {
+          charType: current.kind,
+          charVariant: current.variant,
+          charColor: current.kind === 'pickle' ? current.color : ''
+        };
+      }
+    };
   }
 
   function buildEmojiGrid(choices, initialEmoji, onPick) {
@@ -1306,13 +1572,19 @@
     });
     var error = h('p', { class: 'form-error', hidden: true });
     var emojiGrid = buildEmojiGrid(EMOJI_CHOICES, initial ? initial.emoji : '🥒');
+    var picker = buildCharPicker(initial);
 
-    var body = h('div', {},
+    var body = h('div', { class: 'form-stack' },
       h('label', { class: 'field' }, h('span', {}, '이름 · 역할'), nameInput),
       h('p', { class: 'field-hint' }, first
         ? '이름은 방 안의 다른 피클에게 보입니다. 이 기기에만 저장돼요.'
         : '이름이나 이모지를 바꾸면 새 메시지부터 적용됩니다.'),
       h('div', { class: 'field' }, h('span', {}, '이모지'), emojiGrid.node),
+      h('div', { class: 'field' },
+        h('span', {}, '회의실 캐릭터'),
+        picker.node,
+        h('p', { class: 'field-hint' }, '무대에서 걸어 다니고 말풍선으로 대화합니다. 언제든 내 프로필에서 바꿀 수 있어요.')
+      ),
       error
     );
 
@@ -1336,7 +1608,10 @@
           saveIdentity({
             id: initial ? initial.id : 'm-' + Math.random().toString(36).slice(2, 10),
             name: name,
-            emoji: emojiGrid.value
+            emoji: emojiGrid.value,
+            charType: picker.value.charType,
+            charVariant: picker.value.charVariant,
+            charColor: picker.value.charColor
           }, !first);
           return true;
         }
@@ -1515,6 +1790,8 @@
     state.signatures.presence = '';
 
     if (previous && previous !== roomId) leavePresence(previous);
+    state.typingOn = false;
+    state.emoteState = null;
     enterRoom(roomId);
     markSeen(roomId);
     renderAll();
@@ -1527,13 +1804,33 @@
     saveJSON(LS.seen, state.seen);
   }
 
-  function writePresence() {
-    if (!state.identity || !state.presenceRoomId) return;
-    Store.setPresence(state.presenceRoomId, state.identity.id, {
+  function presencePayload() {
+    var pose = window.PickleStage ? window.PickleStage.localPose() : { x: 32, y: 84, facing: 1 };
+    var payload = {
       name: state.identity.name,
       emoji: state.identity.emoji,
-      at: Date.now()
-    });
+      at: Date.now(),
+      charType: state.identity.charType || 'pixel',
+      charVariant: state.identity.charVariant || 'cat',
+      charColor: state.identity.charColor || '',
+      x: Math.round(pose.x * 10),
+      y: Math.round(pose.y * 10),
+      facing: pose.facing < 0 ? 'l' : 'r'
+    };
+    if (state.typingOn) {
+      payload.typing = true;
+      payload.typingAt = state.typingAt;
+    }
+    if (state.emoteState) {
+      payload.emote = state.emoteState.id;
+      payload.emoteAt = state.emoteState.at;
+    }
+    return payload;
+  }
+
+  function writePresence() {
+    if (!state.identity || !state.presenceRoomId) return;
+    Store.setPresence(state.presenceRoomId, state.identity.id, presencePayload());
   }
 
   function enterRoom(roomId) {
@@ -1804,6 +2101,8 @@
       input.addEventListener('input', function () {
         autoGrow(input);
         updateSendState();
+        if (input.value.trim()) markTyping();
+        else stopTyping();
       });
       input.addEventListener('keydown', function (event) {
         if (event.key === 'Enter' && !event.shiftKey && !event.isComposing && event.keyCode !== 229) {
@@ -1911,6 +2210,7 @@
         state.online = online;
         renderConn();
       });
+      mountStage();
       Store.subscribe(onDb);
       ensureSeed();
       wireEvents();

@@ -443,6 +443,12 @@
       return this.backend.setPresence('presence/' + roomId + '/' + memberId, payload);
     },
 
+    /* 움직임·입력 중·리액션처럼 자주 바뀌는 접속 정보는 patch 로만 갱신합니다.
+       (onDisconnect 등록은 setPresence 때 걸어 둔 그대로 유지됩니다.) */
+    updatePresence: function (roomId, memberId, patch) {
+      return this.backend.update('presence/' + roomId + '/' + memberId, patch);
+    },
+
     claimSeed: function () {
       return this.backend.claimSeed();
     },

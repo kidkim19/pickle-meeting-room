@@ -90,6 +90,30 @@
     </nav>
 
     <section class="view active" id="view-chat" role="tabpanel" aria-label="채팅">
+      <div class="stage" id="stage" data-folded="0" data-large="0">
+        <div class="stage-head">
+          <span class="stage-title"><span class="stage-dot" aria-hidden="true"></span>회의실 무대</span>
+          <span class="stage-people" id="stage-people">1명</span>
+          <div class="stage-tools">
+            <button type="button" class="stage-chip" id="stage-demo" aria-pressed="true" title="혼자 들어왔을 때 AI 동료 3명이 함께 둘러보는 모습을 체험합니다">AI 동료 데모 <b>ON</b></button>
+            <button type="button" class="stage-chip" id="stage-size" aria-pressed="false">크게</button>
+            <button type="button" class="stage-chip" id="stage-fold" aria-pressed="false" aria-expanded="true">접기</button>
+          </div>
+        </div>
+        <div class="stage-body" id="stage-body">
+          <div class="stage-scene" id="stage-scene" tabindex="0" role="application" aria-label="회의실 무대 — 누르면 내 캐릭터가 그 자리로 걸어갑니다">
+            <div class="stage-floor" id="stage-floor"></div>
+            <p class="stage-tip" id="stage-tip">무대를 눌러 내 캐릭터를 움직여 보세요</p>
+          </div>
+          <div class="stage-emotes" id="stage-emotes" role="group" aria-label="캐릭터 리액션">
+            <button type="button" class="emote-btn" data-emote="wave" title="인사"><span aria-hidden="true">👋</span>인사</button>
+            <button type="button" class="emote-btn" data-emote="idea" title="번뜩"><span aria-hidden="true">💡</span>번뜩</button>
+            <button type="button" class="emote-btn" data-emote="clap" title="박수"><span aria-hidden="true">👏</span>박수</button>
+            <button type="button" class="emote-btn" data-emote="coffee" title="휴식"><span aria-hidden="true">☕</span>휴식</button>
+            <button type="button" class="emote-btn sit" data-emote="sit" id="stage-sit" aria-pressed="false" title="앉기 / 일어나기"><span aria-hidden="true">🪑</span>앉기</button>
+          </div>
+        </div>
+      </div>
       <div class="msg-scroll" id="msg-scroll">
         <div class="msg-inner" id="msg-list"></div>
       </div>
@@ -178,6 +202,7 @@
 
 <script src="config.js"></script>
 <script src="store.js"></script>
+<script src="stage.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
